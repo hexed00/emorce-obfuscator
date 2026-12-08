@@ -28,15 +28,22 @@ export type OwnerScriptMeta = {
   apiKeyId?: string;
   groupId?: string;
   useSiteStorage?: boolean;
+  disabled?: boolean;
+  disabledAt?: number;
+  notes?: string;
 };
 
 const g = globalThis as unknown as {
   __emorceAccessLog?: AccessEvent[];
   __emorceOwnerScripts?: Map<string, OwnerScriptMeta>;
+  __emorceBannedIps?: Set<string>;
+  __emorceBannedKeys?: Set<string>;
 };
 
 if (!g.__emorceAccessLog) g.__emorceAccessLog = [];
 if (!g.__emorceOwnerScripts) g.__emorceOwnerScripts = new Map();
+if (!g.__emorceBannedIps) g.__emorceBannedIps = new Set();
+if (!g.__emorceBannedKeys) g.__emorceBannedKeys = new Set();
 
 export const accessLog = g.__emorceAccessLog;
 export const ownerScripts = g.__emorceOwnerScripts;
@@ -81,4 +88,32 @@ export const OWNER_KEYS = new Set(["lemorce22", "demorce22"]);
 
 export function isOwnerKey(k: string) {
   return OWNER_KEYS.has(String(k || "").trim().toLowerCase());
+}
+
+export const bannedIps = g.__emorceBannedIps!;
+export const bannedKeys = g.__emorceBannedKeys!;
+
+export function banIp(ip: string) {
+  if (ip && ip !== "unknown") bannedIps.add(ip);
+}
+export function unbanIp(ip: string) {
+  bannedIps.delete(ip);
+}
+export function isBannedIp(ip: string) {
+  return bannedIps.has(ip);
+}
+export function banKey(k: string) {
+  if (k) bannedKeys.add(k.toLowerCase());
+}
+export function unbanKey(k: string) {
+  bannedKeys.delete(k.toLowerCase());
+}
+export function isBannedKey(k: string) {
+  return bannedKeys.has(String(k || "").toLowerCase());
+}
+export function listBanned() {
+  return {
+    ips: Array.from(bannedIps),
+    keys: Array.from(bannedKeys),
+  };
 }
