@@ -145,12 +145,12 @@ export default function HomePage() {
             backgroundImage: `url(${BG})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
-            filter: "saturate(1.2) contrast(1.1) brightness(0.72)",
-            opacity: 0.85,
+            filter: "saturate(1.25) contrast(1.05) brightness(0.88)",
+            opacity: 0.95,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[#120004]/50 to-black/70" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,0,0,0.25)_0%,transparent_60%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#120004]/30 to-black/50" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,0,0,0.2)_0%,transparent_60%)]" />
         <img src={ICON} alt="" className="relative w-28 h-28 rounded-full object-cover border-2 border-[#8b0000] shadow-[0_0_60px_rgba(139,0,0,0.85)] animate-pulse" />
         <div className="relative text-[#c41e3a] font-mono text-sm tracking-[0.55em] uppercase drop-shadow-[0_0_20px_rgba(196,30,58,1)]">Emorce · Blood</div>
         <div className="relative w-64 h-[3px] bg-[#120004] overflow-hidden rounded-full border border-[#3a0008]">
@@ -164,11 +164,11 @@ export default function HomePage() {
   return (
     <div className="min-h-screen text-[#e8c8cc] relative overflow-x-hidden selection:bg-[#8b0000]/60">
       <audio ref={audioRef} src={MUSIC} preload="auto" loop />
-      <div className="fixed inset-0 -z-20 scale-[1.06]" style={{ backgroundImage: `url(${BG})`, backgroundSize: "cover", backgroundPosition: "center top", filter: "saturate(1.15) contrast(1.08) brightness(0.68)" }} />
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/35 via-[#0a0002]/45 to-black/75" />
-      <div className="fixed inset-0 -z-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,_transparent_20%,_rgba(0,0,0,0.55)_100%)]" />
+      <div className="fixed inset-0 -z-20 scale-[1.06]" style={{ backgroundImage: `url(${BG})`, backgroundSize: "cover", backgroundPosition: "center top", filter: "saturate(1.25) contrast(1.05) brightness(0.85)" }} />
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/15 via-[#0a0002]/25 to-black/45" />
+      <div className="fixed inset-0 -z-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,_transparent_30%,_rgba(0,0,0,0.35)_100%)]" />
 
-      <header className="sticky top-0 z-30 border-b border-[#8b0000]/40 bg-black/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-[#8b0000]/40 bg-black/60 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <img src={ICON} alt="" className="w-8 h-8 rounded-full object-cover border border-[#8b0000]/80" />
@@ -182,7 +182,7 @@ export default function HomePage() {
       </header>
 
       <section className="max-w-6xl mx-auto px-4 pt-16 pb-14 text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#8b0000]/60 bg-[#8b0000]/25 text-[11px] text-[#ff6b81] font-mono">EMORCE · VAMPIRE BUILD · OWNER GATED</div>
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#8b0000]/60 bg-[#8b0000]/25 text-[11px] text-[#ff6b81] font-mono">EMORCE · VAMPIRE BUILD · KEY GATED</div>
         <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1]">
           Protect Your Scripts<br />
           <span className="bg-gradient-to-r from-[#8b0000] via-[#ff2d55] to-[#c41e3a] bg-clip-text text-transparent">From Skidders</span>
@@ -194,12 +194,12 @@ export default function HomePage() {
       <section id="pricing" className="max-w-5xl mx-auto px-4 py-14">
         <div className="text-center mb-10"><div className="text-[10px] tracking-[0.35em] text-[#c41e3a] font-mono">PRICING</div><h2 className="text-2xl font-bold text-[#e8c8cc]">Access tiers</h2></div>
         <div className="grid md:grid-cols-2 gap-5">
-          <div className="rounded-2xl border border-[#8b0000]/35 bg-black/65 p-6 space-y-4">
+          <div className="rounded-2xl border border-[#8b0000]/35 bg-black/55 p-6 space-y-4">
             <div className="text-[10px] tracking-widest text-[#c41e3a] font-mono">WEEKLY</div>
             <div className="text-4xl font-bold text-[#e8c8cc]">$5<span className="text-base text-[#5a3038] font-normal"> / week</span></div>
             <a href="https://discord.gg/emorce" target="_blank" rel="noreferrer" className="inline-flex w-full justify-center py-2.5 rounded-xl border border-[#8b0000]/60 text-[#c41e3a] text-sm">Get Weekly · Discord</a>
           </div>
-          <div className="rounded-2xl border border-[#c41e3a]/60 bg-black/65 p-6 space-y-4">
+          <div className="rounded-2xl border border-[#c41e3a]/60 bg-black/55 p-6 space-y-4">
             <div className="text-[10px] tracking-widest text-[#c41e3a] font-mono">LIFETIME</div>
             <div className="text-4xl font-bold text-[#e8c8cc]">$22<span className="text-base text-[#5a3038] font-normal"> once</span></div>
             <a href="https://discord.gg/emorce" target="_blank" rel="noreferrer" className="inline-flex w-full justify-center py-2.5 rounded-xl bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Get Lifetime · Discord</a>
