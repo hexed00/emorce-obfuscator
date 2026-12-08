@@ -19,23 +19,33 @@ function clientIp(req: NextRequest) {
 }
 
 function gatherScripts() {
-  const scriptList = listOwnerScripts();
-  const seen = new Set(scriptList.map((s) => s.id));
+  const byId = new Map<string, any>();
+  for (const s of listOwnerScripts()) {
+    byId.set(s.id, { ...s });
+  }
   for (const r of Array.from(scripts.values())) {
-    if (seen.has(r.id)) continue;
-    seen.add(r.id);
-    scriptList.push({
+    const prev = byId.get(r.id) || {};
+    byId.set(r.id, {
       id: r.id,
-      customPath: r.customPath,
-      strength: r.strength,
-      chars: (r.source || "").length,
-      passwordHash: r.passwordHash,
-      createdAt: r.createdAt,
-      updatedAt: r.updatedAt,
-      pasteId: r.pasteId,
+      customPath: r.customPath ?? prev.customPath ?? null,
+      strength: r.strength ?? prev.strength,
+      chars: (r.source || "").length || prev.chars || 0,
+      passwordHash: r.passwordHash || prev.passwordHash,
+      passwordPlain: prev.passwordPlain ?? null,
+      creatorIp: prev.creatorIp ?? null,
+      creatorUa: prev.creatorUa ?? null,
+      groupId: prev.groupId ?? null,
+      useSiteStorage: prev.useSiteStorage ?? null,
+      createdAt: r.createdAt || prev.createdAt || 0,
+      updatedAt: r.updatedAt || prev.updatedAt || 0,
+      pasteId: r.pasteId ?? prev.pasteId ?? null,
+      hasSource: !!(r.source && r.source.length),
+      hasLoader: !!(r.loader && r.loader.length),
     });
   }
-  return scriptList;
+  return Array.from(byId.values()).sort(
+    (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -69,8 +79,8 @@ export async function POST(req: NextRequest) {
       const rec = getByIdOrPath(id);
       const source = rec?.source || null;
       const loader = rec?.loader || null;
-      const passwordPlain =
-        listOwnerScripts().find((s) => s.id === id || s.customPath === id)?.passwordPlain || null;
+      const meta = listOwnerScripts().find((s) => s.id === id || s.customPath === id) || null;
+      const passwordPlain = meta?.passwordPlain || null;
       pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_recover" });
       return NextResponse.json({
         ok: true,
@@ -78,6 +88,7 @@ export async function POST(req: NextRequest) {
         source,
         loader,
         passwordPlain,
+        creatorIp: meta?.creatorIp || null,
         record: rec
           ? {
               id: rec.id,
@@ -87,7 +98,7 @@ export async function POST(req: NextRequest) {
               chars: (rec.source || "").length,
             }
           : null,
-        meta: listOwnerScripts().find((s) => s.id === id) || null,
+        meta,
       });
     }
 
