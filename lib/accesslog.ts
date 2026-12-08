@@ -69,7 +69,7 @@ export function upsertOwnerScript(meta: OwnerScriptMeta) {
 export function listOwnerScripts(): OwnerScriptMeta[] {
   const seen = new Set<string>();
   const out: OwnerScriptMeta[] = [];
-  for (const v of ownerScripts.values()) {
+  for (const v of Array.from(ownerScripts.values())) {
     if (seen.has(v.id)) continue;
     seen.add(v.id);
     out.push(v);
