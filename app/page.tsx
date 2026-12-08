@@ -91,7 +91,8 @@ export default function HomePage() {
         sessionStorage.setItem("emorce_role", "owner");
         sessionStorage.setItem("emorce_owner", "1");
       } catch {}
-      window.location.href = "/owner";
+      // enter the obfuscator tool — vault is at /owner when you need it
+      window.location.href = "/obfuscator";
       return;
     }
     if (
@@ -104,7 +105,7 @@ export default function HomePage() {
         sessionStorage.setItem("emorce_role", "user");
         sessionStorage.setItem("emorce_invite", s);
       } catch {}
-      window.location.href = "/login";
+      window.location.href = "/obfuscator";
       return;
     }
     if (s.startsWith("emorce_access_") && s.length > 18 && (!h || h === "emorce")) {
@@ -113,7 +114,7 @@ export default function HomePage() {
         sessionStorage.setItem("emorce_role", "user");
         sessionStorage.setItem("emorce_invite", s);
       } catch {}
-      window.location.href = "/login";
+      window.location.href = "/obfuscator";
       return;
     }
     setError("invalid homepage key or site key");
