@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** Dedicated owner vault at /owner — keys demorce22 | lemorce22 */
+/** Dedicated owner vault at /owner */
 export default function OwnerPage() {
   const [key, setKey] = useState("");
   const [open, setOpen] = useState(false);
@@ -103,6 +103,17 @@ export default function OwnerPage() {
     try { sessionStorage.removeItem("emorce_owner"); } catch {}
   }
 
+  function downloadText(name: string, text: string) {
+    if (!text) return;
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="min-h-screen bg-[#030004] text-[#e8c8cc]">
       <div className="max-w-6xl mx-auto px-4 py-10 space-y-8">
@@ -173,10 +184,16 @@ export default function OwnerPage() {
                       {s.useSiteStorage && <span className="text-green-700">site-storage</span>}
                     </div>
                     <div className="text-[11px] text-[#7a5058] font-mono grid grid-cols-1 sm:grid-cols-2 gap-1">
-                      <span>password: <span className="text-[#c4a0a8]">{s.passwordPlain || "—"}</span></span>
+                      <span>
+                        password:{" "}
+                        <span className="text-[#5a4048]">{s.passwordPlain ? "••••••••" : "—"}</span>
+                        {s.passwordPlain ? (
+                          <button type="button" className="ml-2 text-[10px] text-[#c41e3a] hover:underline" onClick={() => navigator.clipboard.writeText(s.passwordPlain)}>copy</button>
+                        ) : null}
+                      </span>
                       <span>creator ip: <span className="text-[#a08088]">{s.creatorIp || "—"}</span></span>
                       <span>paste: <span className="text-[#908088]">{s.pasteId || "site only"}</span></span>
-                      <span>api: <span className="text-[#908088]">{s.apiKeyId || "—"}</span></span>
+                      <span>has source: <span className="text-[#908088]">{s.hasSource ? "yes" : "no"}</span></span>
                     </div>
                     <div className="text-[10px] text-[#4a3038] font-mono">{s.createdAt ? new Date(s.createdAt).toISOString() : ""}</div>
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -200,7 +217,7 @@ export default function OwnerPage() {
                       <span className={String(a.kind).includes("fail") ? "text-red-500" : "text-green-700"}>{a.kind}</span>
                       {" · "}<span className="text-[#c4a0a8]">{a.key}</span>{" · "}{a.at ? new Date(a.at).toISOString() : ""}
                     </div>
-                    <div className="text-[#6a5058]">ip {a.ip}{a.passwordAttempt ? ` · try ${a.passwordAttempt}` : ""}{a.extra ? ` · ${a.extra}` : ""}</div>
+                    <div className="text-[#6a5058]">ip {a.ip}{a.extra ? ` · ${a.extra}` : ""}</div>
                     <div className="text-[#3a282c] truncate">{a.ua}</div>
                   </div>
                 ))}
@@ -214,12 +231,19 @@ export default function OwnerPage() {
                   <button type="button" onClick={() => setRecover(null)} className="text-[#5a5058] text-sm">×</button>
                 </div>
                 {recover.passwordPlain && (
-                  <div className="text-[12px] font-mono text-[#9a8088]">password: <span className="text-[#c4a0a8]">{recover.passwordPlain}</span></div>
+                  <div className="text-[12px] font-mono text-[#9a8088]">
+                    password: <span className="text-[#c4a0a8]">{recover.passwordPlain}</span>{" "}
+                    <button type="button" className="text-[10px] text-[#c41e3a] hover:underline ml-2" onClick={() => navigator.clipboard.writeText(recover.passwordPlain)}>copy</button>
+                  </div>
+                )}
+                {recover.creatorIp && (
+                  <div className="text-[11px] font-mono text-[#6a5058]">creator ip: {recover.creatorIp}</div>
                 )}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => recover.source && navigator.clipboard.writeText(recover.source)} className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono">copy source</button>
                   <button type="button" onClick={() => recover.loader && navigator.clipboard.writeText(recover.loader)} className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono">copy loader</button>
-                  <button type="button" onClick={() => { if (!recover.source) return; const blob = new Blob([recover.source], { type: "text/plain" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `emorce_recover_${recover.id}.lua`; a.click(); URL.revokeObjectURL(url); }} className="text-[10px] px-3 py-1.5 rounded border border-[#3a2030] text-[#a08088] font-mono">download source</button>
+                  <button type="button" onClick={() => downloadText(`emorce_source_${recover.id}.lua`, recover.source || "")} className="text-[10px] px-3 py-1.5 rounded border border-[#3a2030] text-[#a08088] font-mono">download source</button>
+                  <button type="button" onClick={() => downloadText(`emorce_loader_${recover.id}.lua`, recover.loader || "")} className="text-[10px] px-3 py-1.5 rounded border border-[#3a2030] text-[#a08088] font-mono">download loader</button>
                 </div>
                 <pre className="max-h-80 overflow-auto text-[10px] font-mono text-green-800/90 whitespace-pre-wrap break-all">{(recover.source || recover.loader || "(no body in memory)").slice(0, 20000)}</pre>
               </div>
