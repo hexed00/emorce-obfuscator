@@ -21,7 +21,7 @@ function clientIp(req: NextRequest) {
 function gatherScripts() {
   const scriptList = listOwnerScripts();
   const seen = new Set(scriptList.map((s) => s.id));
-  for (const r of scripts.values()) {
+  for (const r of Array.from(scripts.values())) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     scriptList.push({
