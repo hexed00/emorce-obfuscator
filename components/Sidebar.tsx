@@ -25,7 +25,6 @@ const NAV = [
   {
     section: "ACCOUNT",
     items: [
-      { href: "/owner", label: "Owner Vault", icon: "◈" },
       { href: "/settings", label: "Settings", icon: "◈" },
       { href: "/login", label: "API Key Login", icon: "◈" },
     ],
