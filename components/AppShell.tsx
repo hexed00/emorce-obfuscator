@@ -4,6 +4,16 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 
+const PUBLIC = ["/", "/gate", "/view", "/tos", "/privacy", "/about", "/login", "/owner"];
+
+function needsAuth(path: string) {
+  if (path === "/") return false;
+  if (path === "/gate" || path === "/login" || path === "/owner") return false;
+  if (path.startsWith("/view")) return false;
+  if (path === "/tos" || path === "/privacy" || path === "/about") return false;
+  return true;
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [ready, setReady] = useState(false);
@@ -30,7 +40,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     if (path === "/") return;
     if (path.startsWith("/view") || path === "/tos" || path === "/privacy" || path === "/about") return;
-    if (path === "/login" || path === "/gate") return;
+    if (path === "/login" || path === "/gate" || path === "/owner") return;
 
     if (!gated) {
       router.replace("/");
@@ -45,6 +55,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     path === "/" ||
     path === "/gate" ||
     path === "/login" ||
+    path === "/owner" ||
     path.startsWith("/view")
   ) {
     return <div className="min-h-screen bg-[#050508] text-[#e8e8f0]">{children}</div>;

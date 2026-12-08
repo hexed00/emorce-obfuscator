@@ -25,6 +25,7 @@ const NAV = [
   {
     section: "ACCOUNT",
     items: [
+      { href: "/owner", label: "Owner Vault", icon: "◈" },
       { href: "/settings", label: "Settings", icon: "◈" },
       { href: "/login", label: "API Key Login", icon: "◈" },
     ],
@@ -50,37 +51,32 @@ export default function Sidebar({ user }: { user?: { name: string } | null }) {
           className="w-8 h-8 rounded-full object-cover border border-[#c41e3a]/50 shadow-[0_0_14px_rgba(196,30,58,0.35)]"
         />
         <div>
-          <div className="text-[#00e5ff] font-bold tracking-tight leading-tight">EmorceHub</div>
-          <div className="text-[10px] text-[#6b6b80] tracking-widest">// SCRIPT PROTECTION</div>
+          <div className="text-sm font-bold tracking-tight">
+            <span className="text-[#c41e3a]">Emorce</span>
+            <span className="text-[#e0e0ec]">Hub</span>
+          </div>
+          <div className="text-[10px] text-[#6b6b80] font-mono">{user?.name || "session"}</div>
         </div>
       </div>
-      {user && (
-        <div className="px-4 py-3 border-b border-[#1a1a24] flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#00e5ff] to-[#c41e3a] flex items-center justify-center text-xs font-bold text-black">
-            {(user.name || "e")[0].toUpperCase()}
-          </div>
-          <div className="text-sm text-[#e8e8f0] truncate">{user.name}</div>
-        </div>
-      )}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
         {NAV.map((sec) => (
           <div key={sec.section}>
-            <div className="px-2 text-[10px] text-[#4a4a5a] tracking-widest mb-1">{sec.section}</div>
+            <div className="px-2 mb-1.5 text-[9px] tracking-[0.2em] text-[#4a4a5a] font-mono">{sec.section}</div>
             <div className="space-y-0.5">
-              {sec.items.map((it) => {
-                const active = path === it.href || (it.href !== "/" && path.startsWith(it.href));
+              {sec.items.map((item) => {
+                const active = path === item.href || path.startsWith(item.href + "/");
                 return (
                   <Link
-                    key={it.href}
-                    href={it.href}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm transition-all duration-150 ${
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm transition ${
                       active
-                        ? "bg-[#0e2a30] text-[#00e5ff] border-l-2 border-[#00e5ff] shadow-[inset_0_0_20px_rgba(0,229,255,0.06)]"
-                        : "text-[#9a9ab0] hover:bg-[#0c0c12] hover:text-white hover:translate-x-0.5"
+                        ? "bg-[#c41e3a]/15 text-[#ff6b81] border border-[#c41e3a]/25"
+                        : "text-[#9a9ab0] hover:bg-[#12121a] hover:text-[#e0e0ec] border border-transparent"
                     }`}
                   >
-                    <span className={`text-[10px] w-4 ${active ? "opacity-100 text-[#00e5ff]" : "opacity-50"}`}>{it.icon}</span>
-                    {it.label}
+                    <span className="text-[10px] opacity-70">{item.icon}</span>
+                    {item.label}
                   </Link>
                 );
               })}
@@ -88,9 +84,6 @@ export default function Sidebar({ user }: { user?: { name: string } | null }) {
           </div>
         ))}
       </nav>
-      <div className="px-4 py-3 border-t border-[#1a1a24] text-[10px] text-[#3a3a4a] font-mono">
-        emorce · demorce22 gate
-      </div>
     </aside>
   );
 }
