@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import OwnerStealth from "@/components/OwnerStealth";
 
-const BG = "/api/bg";
+const BG = "https://i.imgur.com/jh4YoJl.jpeg";
 const ICON = "https://i.pinimg.com/736x/b6/5c/9f/b65c9ffe02a7ffad3e5b3685a3daa08e.jpg";
 const MUSIC = "/api/music";
 const CLICK = "/api/click";
