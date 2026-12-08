@@ -80,23 +80,26 @@ export default function HomePage() {
     setError("");
     const h = homeKey.trim().toLowerCase();
     const s = siteKey.trim().toLowerCase();
+
+    // OWNER KEYS -> /owner vault
     const ownerOk =
       s === "demorce22" ||
       s === "lemorce22" ||
-      (h === "demorce22" && s === "demorce22") ||
-      (h === "emorce" && (s === "demorce22" || s === "lemorce22"));
+      h === "demorce22" ||
+      h === "lemorce22";
     if (ownerOk) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "owner");
         sessionStorage.setItem("emorce_owner", "1");
       } catch {}
-      // enter the obfuscator tool — vault is at /owner when you need it
-      window.location.href = "/obfuscator";
+      window.location.href = "/owner";
       return;
     }
+
+    // ACCESS KEYS -> /obfuscator tool
     if (
-      (h.startsWith("emorce_home_") || h === "emorce") &&
+      (h.startsWith("emorce_home_") || h === "emorce" || !h) &&
       s.startsWith("emorce_access_") &&
       s.length > 18
     ) {
@@ -108,7 +111,7 @@ export default function HomePage() {
       window.location.href = "/obfuscator";
       return;
     }
-    if (s.startsWith("emorce_access_") && s.length > 18 && (!h || h === "emorce")) {
+    if (s.startsWith("emorce_access_") && s.length > 18) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "user");
@@ -117,6 +120,7 @@ export default function HomePage() {
       window.location.href = "/obfuscator";
       return;
     }
+
     setError("invalid homepage key or site key");
     setShake(true);
     setTimeout(() => setShake(false), 450);
