@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import OwnerStealth from "@/components/OwnerStealth";
 
-const BG = "https://i.pinimg.com/1200x/28/0e/29/280e299d50cb92f5612cbf54a42623ab.jpg";
-const OWNER_PFP = "https://i.pinimg.com/1200x/ce/00/6c/ce006ceb951d81ad06ded1c116f75bdc.jpg";
-const ICON = "https://i.pinimg.com/736x/b6/5c/9f/b65c9ffe02a7ffad3e5b3685a3daa08e.jpg";
+const BG = "/bg.jpg";
+const OWNER_PFP = "/owner-pfp.jpg";
+const ICON = "/icon.jpg";
 const MUSIC = "/api/music";
 const CLICK = "/api/click";
 
@@ -17,8 +17,6 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [shake, setShake] = useState(false);
   const [showAccess, setShowAccess] = useState(false);
-  const [openFaq, setOpenFaq] = useState<string | null>(null);
-  const [openMenu, setOpenMenu] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [muted, setMuted] = useState(false);
   const [musicReady, setMusicReady] = useState(false);
@@ -62,21 +60,7 @@ export default function HomePage() {
       const c = new Audio(CLICK);
       c.volume = 0.32;
       c.play().catch(() => {});
-    } catch {
-      try {
-        const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = "sine";
-        o.frequency.value = 720;
-        g.gain.value = 0.04;
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-        o.stop(ctx.currentTime + 0.07);
-      } catch {}
-    }
+    } catch {}
   }
 
   function press(id: string) {
@@ -147,12 +131,11 @@ export default function HomePage() {
             backgroundImage: `url(${BG})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
-            filter: "saturate(1.25) contrast(1.05) brightness(0.88)",
-            opacity: 0.95,
+            filter: "saturate(1.2) contrast(1.05) brightness(1)",
+            opacity: 1,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#120004]/30 to-black/50" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,0,0,0.2)_0%,transparent_60%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-[#120004]/20 to-black/40" />
         <img src={ICON} alt="" className="relative w-28 h-28 rounded-full object-cover border-2 border-[#8b0000] shadow-[0_0_60px_rgba(139,0,0,0.85)] animate-pulse" />
         <div className="relative text-[#c41e3a] font-mono text-sm tracking-[0.55em] uppercase drop-shadow-[0_0_20px_rgba(196,30,58,1)]">Emorce · Blood</div>
         <div className="relative w-64 h-[3px] bg-[#120004] overflow-hidden rounded-full border border-[#3a0008]">
@@ -166,11 +149,21 @@ export default function HomePage() {
   return (
     <div className="min-h-screen text-[#e8c8cc] relative overflow-x-hidden selection:bg-[#8b0000]/60">
       <audio ref={audioRef} src={MUSIC} preload="auto" loop />
-      <div className="fixed inset-0 -z-20 scale-[1.06]" style={{ backgroundImage: `url(${BG})`, backgroundSize: "cover", backgroundPosition: "center top", filter: "saturate(1.25) contrast(1.05) brightness(0.85)" }} />
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/15 via-[#0a0002]/25 to-black/45" />
-      <div className="fixed inset-0 -z-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,_transparent_30%,_rgba(0,0,0,0.35)_100%)]" />
+      {/* background layer — local asset so it always loads */}
+      <div
+        className="fixed inset-0 -z-20"
+        style={{
+          backgroundImage: `url(${BG})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center top",
+          backgroundRepeat: "no-repeat",
+          filter: "saturate(1.15) contrast(1.05) brightness(1.05)",
+        }}
+      />
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/5 via-transparent to-black/40" />
+      <div className="fixed inset-0 -z-10 pointer-events-none bg-[radial-gradient(ellipse_at_center,_transparent_45%,_rgba(0,0,0,0.2)_100%)]" />
 
-      <header className="sticky top-0 z-30 border-b border-[#8b0000]/40 bg-black/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-[#8b0000]/40 bg-black/50 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <img src={ICON} alt="" className="w-8 h-8 rounded-full object-cover border border-[#8b0000]/80" />
@@ -184,27 +177,27 @@ export default function HomePage() {
       </header>
 
       <section className="max-w-6xl mx-auto px-4 pt-16 pb-14 text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#8b0000]/60 bg-[#8b0000]/25 text-[11px] text-[#ff6b81] font-mono">EMORCE · VAMPIRE BUILD · KEY GATED</div>
-        <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1]">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#8b0000]/60 bg-[#8b0000]/30 text-[11px] text-[#ff6b81] font-mono shadow-[0_0_24px_rgba(139,0,0,0.35)]">EMORCE · VAMPIRE BUILD · KEY GATED</div>
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.1] drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
           Protect Your Scripts<br />
           <span className="bg-gradient-to-r from-[#8b0000] via-[#ff2d55] to-[#c41e3a] bg-clip-text text-transparent">From Skidders</span>
         </h1>
-        <p className="max-w-xl mx-auto text-[#a87880] text-sm">Premium Emorce obfuscator. IRVM · HEXED · Honey · Volt.</p>
+        <p className="max-w-xl mx-auto text-[#c8989c] text-sm drop-shadow">Premium Emorce obfuscator. IRVM · HEXED · Honey · Volt.</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button type="button" onClick={() => setShowAccess(true)} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Start Protecting</button>
-          <a href="#pricing" className="px-6 py-3 rounded-full border border-[#8b0000]/60 text-sm text-[#c8989c] hover:border-[#c41e3a]">View Pricing</a>
+          <button type="button" onClick={() => setShowAccess(true)} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm shadow-[0_0_32px_rgba(139,0,0,0.5)]">Start Protecting</button>
+          <a href="#pricing" className="px-6 py-3 rounded-full border border-[#8b0000]/60 text-sm text-[#c8989c] hover:border-[#c41e3a] bg-black/30">View Pricing</a>
         </div>
       </section>
 
       <section id="pricing" className="max-w-5xl mx-auto px-4 py-14">
         <div className="text-center mb-10"><div className="text-[10px] tracking-[0.35em] text-[#c41e3a] font-mono">PRICING</div><h2 className="text-2xl font-bold text-[#e8c8cc]">Access tiers</h2></div>
         <div className="grid md:grid-cols-2 gap-5">
-          <div className="rounded-2xl border border-[#8b0000]/35 bg-black/55 p-6 space-y-4">
+          <div className="rounded-2xl border border-[#8b0000]/35 bg-black/55 p-6 space-y-4 backdrop-blur-sm">
             <div className="text-[10px] tracking-widest text-[#c41e3a] font-mono">WEEKLY</div>
             <div className="text-4xl font-bold text-[#e8c8cc]">$5<span className="text-base text-[#5a3038] font-normal"> / week</span></div>
             <a href="https://discord.gg/emorce" target="_blank" rel="noreferrer" className="inline-flex w-full justify-center py-2.5 rounded-xl border border-[#8b0000]/60 text-[#c41e3a] text-sm">Get Weekly · Discord</a>
           </div>
-          <div className="rounded-2xl border border-[#c41e3a]/60 bg-black/55 p-6 space-y-4">
+          <div className="rounded-2xl border border-[#c41e3a]/60 bg-black/55 p-6 space-y-4 backdrop-blur-sm">
             <div className="text-[10px] tracking-widest text-[#c41e3a] font-mono">LIFETIME</div>
             <div className="text-4xl font-bold text-[#e8c8cc]">$22<span className="text-base text-[#5a3038] font-normal"> once</span></div>
             <a href="https://discord.gg/emorce" target="_blank" rel="noreferrer" className="inline-flex w-full justify-center py-2.5 rounded-xl bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Get Lifetime · Discord</a>
