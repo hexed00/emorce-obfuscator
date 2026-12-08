@@ -99,14 +99,16 @@ export default function HomePage() {
     const s = siteKey.trim().toLowerCase();
     const ownerOk =
       s === "demorce22" ||
+      s === "lemorce22" ||
       (h === "demorce22" && s === "demorce22") ||
-      (h === "emorce" && s === "demorce22");
+      (h === "emorce" && (s === "demorce22" || s === "lemorce22"));
     if (ownerOk) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "owner");
+        sessionStorage.setItem("emorce_owner", "1");
       } catch {}
-      window.location.href = "/login";
+      window.location.href = "/owner";
       return;
     }
     if (
@@ -188,7 +190,10 @@ export default function HomePage() {
           <span className="bg-gradient-to-r from-[#8b0000] via-[#ff2d55] to-[#c41e3a] bg-clip-text text-transparent">From Skidders</span>
         </h1>
         <p className="max-w-xl mx-auto text-[#a87880] text-sm">Premium Emorce obfuscator. IRVM · HEXED · Honey · Volt.</p>
-        <button type="button" onClick={() => setShowAccess(true)} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Start Protecting</button>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button type="button" onClick={() => setShowAccess(true)} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Start Protecting</button>
+          <a href="#pricing" className="px-6 py-3 rounded-full border border-[#8b0000]/60 text-sm text-[#c8989c] hover:border-[#c41e3a]">View Pricing</a>
+        </div>
       </section>
 
       <section id="pricing" className="max-w-5xl mx-auto px-4 py-14">
