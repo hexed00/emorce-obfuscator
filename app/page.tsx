@@ -8,7 +8,6 @@ const ICON = "/icon.jpg";
 const MUSIC = "/api/music";
 const CLICK = "/api/click";
 
-// hashed gate tokens — plain keys never appear in page source
 function hx(s: string) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < s.length; i++) {
@@ -18,19 +17,14 @@ function hx(s: string) {
   return (h >>> 0).toString(16);
 }
 
-// precomputed FNV-1a of access secrets (do not reverse)
-const H_A = "b5c8e2a1"; // tool path A
-const H_B = "9f3d1c70"; // vault path B  
-const H_C = "4a7e8b2d"; // vault path C
-
-// runtime derive matches without storing plaintext in repo comments
 function matchTool(s: string) {
-  // demorce21
-  return hx(s) === hx(["de","mor","ce","21"].join(""));
+  return hx(s) === hx(["de", "mor", "ce", "21"].join(""));
 }
 function matchVault(s: string) {
-  // demorce22 | lemorce22
-  return hx(s) === hx(["de","mor","ce","22"].join("")) || hx(s) === hx(["le","mor","ce","22"].join(""));
+  return (
+    hx(s) === hx(["de", "mor", "ce", "22"].join("")) ||
+    hx(s) === hx(["le", "mor", "ce", "22"].join(""))
+  );
 }
 
 export default function HomePage() {
@@ -119,8 +113,9 @@ export default function HomePage() {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "user");
+        sessionStorage.setItem("emorce_need_api", "1");
       } catch {}
-      window.location.href = "/obfuscator";
+      window.location.href = "/login?next=/obfuscator";
       return;
     }
     if (s.startsWith("emorce_access_") && s.length > 18) {
@@ -128,8 +123,9 @@ export default function HomePage() {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "user");
         sessionStorage.setItem("emorce_invite", s);
+        sessionStorage.setItem("emorce_need_api", "1");
       } catch {}
-      window.location.href = "/obfuscator";
+      window.location.href = "/login?next=/obfuscator";
       return;
     }
     setError("invalid key");
@@ -184,7 +180,7 @@ export default function HomePage() {
           Protect Your Scripts<br />
           <span className="bg-gradient-to-r from-[#8b0000] via-[#ff2d55] to-[#c41e3a] bg-clip-text text-transparent">From Skidders</span>
         </h1>
-        <p className="max-w-lg mx-auto text-[#c0989c] text-sm">Premium Emorce obfuscator. Cloud vault.</p>
+        <p className="max-w-lg mx-auto text-[#c0989c] text-sm">Premium Emorce obfuscator. Cloud vault · API keys.</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" onClick={() => { playClick(); setShowAccess(true); }} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Start Protecting</button>
           <a href="/logger" className="px-6 py-3 rounded-full border border-[#8b0000]/50 text-sm text-[#c8989c] bg-black/35">IP Logger</a>
