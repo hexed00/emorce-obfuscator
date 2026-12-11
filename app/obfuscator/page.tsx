@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MODES = [
   { id: "irvm", label: "IRVM", desc: "bytecode dual-stream · strongest" },
@@ -17,6 +17,21 @@ const MODES = [
 ] as const;
 
 export default function ObfuscatorPage() {
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("emorce_site_gate") !== "1") {
+        window.location.replace("/");
+        return;
+      }
+      const k = localStorage.getItem("emorce_api_key");
+      if (!k || !k.startsWith("emorce_")) {
+        window.location.replace("/login?next=/obfuscator");
+        return;
+      }
+      sessionStorage.setItem("emorce_session", "1");
+    } catch {}
+  }, []);
+
   const [source, setSource] = useState("");
   const [password, setPassword] = useState("");
   const [customPath, setCustomPath] = useState("");
@@ -53,11 +68,15 @@ export default function ObfuscatorPage() {
     try {
       const apiKey =
         typeof localStorage !== "undefined" ? localStorage.getItem("emorce_api_key") || "" : "";
+      if (!apiKey) {
+        window.location.replace("/login?next=/obfuscator");
+        return;
+      }
       const res = await fetch("/api/scripts", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(apiKey ? { "x-emorce-key": apiKey } : {}),
+          "x-emorce-key": apiKey,
         },
         body: JSON.stringify({
           source,
@@ -80,6 +99,20 @@ export default function ObfuscatorPage() {
         chars: data.chars,
         cloud: data.cloud,
       });
+      try {
+        const listKey = "emorce_scripts_" + apiKey.slice(0, 24);
+        const prev = JSON.parse(localStorage.getItem(listKey) || "[]");
+        const entry = {
+          id: data.id || data.key,
+          key: data.key,
+          strength: data.strength,
+          chars: data.chars,
+          createdAt: Date.now(),
+          customPath: data.customPath || null,
+        };
+        const next = [entry, ...prev.filter((s: any) => s.key !== entry.key)].slice(0, 200);
+        localStorage.setItem(listKey, JSON.stringify(next));
+      } catch {}
     } catch (e: any) {
       setError(e.message || "error");
     } finally {
@@ -94,7 +127,7 @@ export default function ObfuscatorPage() {
           <div>
             <div className="text-[10px] tracking-[0.35em] text-[#c41e3a] font-mono">EMORCE · TOOL</div>
             <h1 className="text-2xl font-bold mt-1">obfuscator</h1>
-            <p className="text-[11px] text-[#5a3038] font-mono mt-1">cloud-saved · never lost</p>
+            <p className="text-[11px] text-[#5a3038] font-mono mt-1">cloud-saved · api-key bound · never lost</p>
           </div>
           <a href="/" className="text-[11px] px-3 py-1.5 rounded border border-[#2a1518] text-[#6a4048] font-mono">
             ← home
@@ -181,9 +214,7 @@ export default function ObfuscatorPage() {
                   strength === m.id ? "border-[#c41e3a]/60 bg-[#1a080c]" : "border-[#1a1014] bg-black/40"
                 }`}
               >
-                <div className={`text-sm font-medium ${strength === m.id ? "text-[#ff6b81]" : "text-[#e0e0ec]"}`}>
-                  {m.label}
-                </div>
+                <div className={`text-sm font-medium ${strength === m.id ? "text-[#ff6b81]" : "text-[#e0e0ec]"}`}>{m.label}</div>
                 <div className="text-[10px] text-[#6a5058] mt-0.5">{m.desc}</div>
               </button>
             ))}
@@ -223,19 +254,11 @@ export default function ObfuscatorPage() {
             <div className="text-[10px] text-[#6a5058] font-mono">loadstring</div>
             <pre className="text-[11px] font-mono text-[#c4a0a8] break-all whitespace-pre-wrap">{result.loadstring}</pre>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => navigator.clipboard.writeText(result.loadstring)}
-                className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono"
-              >
+              <button type="button" onClick={() => navigator.clipboard.writeText(result.loadstring)} className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono">
                 copy loadstring
               </button>
               {result.offlineLoadstring ? (
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(result.offlineLoadstring)}
-                  className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono"
-                >
+                <button type="button" onClick={() => navigator.clipboard.writeText(result.offlineLoadstring)} className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono">
                   copy offline
                 </button>
               ) : null}
