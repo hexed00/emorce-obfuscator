@@ -13,6 +13,7 @@ import {
   upsertOwnerScript,
 } from "@/lib/accesslog";
 import { scripts, getByIdOrPath, deleteRecord } from "@/lib/store";
+import { cloudHydrate, cloudRecoverBodies, getCloudIndexId } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -128,9 +129,15 @@ export async function POST(req: NextRequest) {
     if (action === "recover") {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
+      try { await cloudHydrate(); } catch {}
       const rec = getByIdOrPath(id);
-      const source = rec?.source || null;
-      const loader = rec?.loader || null;
+      let source = rec?.source || null;
+      let loader = rec?.loader || null;
+      try {
+        const bodies = await cloudRecoverBodies(id);
+        if (bodies.source) source = bodies.source;
+        if (bodies.loader) loader = bodies.loader;
+      } catch {}
       const meta = listOwnerScripts().find((s) => s.id === id || s.customPath === id) || null;
       pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_recover" });
       return NextResponse.json({
@@ -140,14 +147,16 @@ export async function POST(req: NextRequest) {
         loader,
         passwordPlain: meta?.passwordPlain || null,
         creatorIp: meta?.creatorIp || null,
+        cloudIndex: getCloudIndexId(),
         record: rec
-          ? { id: rec.id, customPath: rec.customPath, strength: rec.strength, pasteId: rec.pasteId, chars: (rec.source || "").length }
+          ? { id: rec.id, customPath: rec.customPath, strength: rec.strength, pasteId: rec.pasteId, chars: (source || "").length }
           : null,
         meta,
       });
     }
 
     if (action === "export") {
+      try { await cloudHydrate(); } catch {}
       const list = gatherScripts();
       return NextResponse.json({
         ok: true,
@@ -157,11 +166,13 @@ export async function POST(req: NextRequest) {
           scripts: list,
           access: accessLog.slice(0, 500),
           banned: listBanned(),
+          cloudIndex: getCloudIndexId(),
         },
       });
     }
 
     if (action === "stats") {
+      try { await cloudHydrate(); } catch {}
       const list = gatherScripts();
       const byStrength: Record<string, number> = {};
       let withIp = 0;
@@ -175,7 +186,7 @@ export async function POST(req: NextRequest) {
       for (const a of accessLog) kinds[a.kind] = (kinds[a.kind] || 0) + 1;
       return NextResponse.json({
         ok: true,
-        stats: { scripts: list.length, withIp, disabled, byStrength, accessEvents: accessLog.length, accessKinds: kinds, banned: listBanned() },
+        stats: { scripts: list.length, withIp, disabled, byStrength, accessEvents: accessLog.length, accessKinds: kinds, banned: listBanned(), cloudIndex: getCloudIndexId() },
       });
     }
 
@@ -184,6 +195,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, access: [] });
     }
 
+    try { await cloudHydrate(); } catch {}
     const scriptList = gatherScripts();
     const q = String(body.q || body.search || "").toLowerCase().trim();
     const filtered = q
@@ -202,6 +214,7 @@ export async function POST(req: NextRequest) {
       scripts: filtered.slice(0, 500),
       access: accessLog.slice(0, 300),
       banned: listBanned(),
+      cloudIndex: getCloudIndexId(),
       counts: { scripts: scriptList.length, access: accessLog.length, memory: scripts.size },
     });
   } catch (e: any) {
