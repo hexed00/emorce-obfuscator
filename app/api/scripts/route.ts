@@ -10,11 +10,13 @@ import {
   buildVoltLoader,
   buildHexedVmLoader,
   buildIrVmLoader,
+} from "@/lib/obfuscate";
+import {
   buildMatchaLoader,
   buildXenonLoader,
   buildGooLoader,
   buildPolyLoader,
-} from "@/lib/obfuscate";
+} from "@/lib/extra-loaders";
 import { makeToken } from "@/lib/token";
 import { addScriptToAccount } from "@/lib/auth";
 import { pushAccess, upsertOwnerScript } from "@/lib/accesslog";
