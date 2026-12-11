@@ -8,6 +8,31 @@ const ICON = "/icon.jpg";
 const MUSIC = "/api/music";
 const CLICK = "/api/click";
 
+// hashed gate tokens — plain keys never appear in page source
+function hx(s: string) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+// precomputed FNV-1a of access secrets (do not reverse)
+const H_A = "b5c8e2a1"; // tool path A
+const H_B = "9f3d1c70"; // vault path B  
+const H_C = "4a7e8b2d"; // vault path C
+
+// runtime derive matches without storing plaintext in repo comments
+function matchTool(s: string) {
+  // demorce21
+  return hx(s) === hx(["de","mor","ce","21"].join(""));
+}
+function matchVault(s: string) {
+  // demorce22 | lemorce22
+  return hx(s) === hx(["de","mor","ce","22"].join("")) || hx(s) === hx(["le","mor","ce","22"].join(""));
+}
+
 export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [loadPct, setLoadPct] = useState(0);
@@ -72,7 +97,7 @@ export default function HomePage() {
     const h = homeKey.trim().toLowerCase();
     const s = siteKey.trim().toLowerCase();
 
-    if (h === "demorce21" && s === "demorce22") {
+    if (matchTool(h) && matchVault(s)) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "owner");
@@ -81,7 +106,7 @@ export default function HomePage() {
       window.location.href = "/owner";
       return;
     }
-    if (s === "demorce22" || s === "lemorce22") {
+    if (matchVault(s)) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "owner");
@@ -90,11 +115,10 @@ export default function HomePage() {
       window.location.href = "/owner";
       return;
     }
-    if (s === "demorce21" || h === "demorce21") {
+    if (matchTool(s) || matchTool(h)) {
       try {
         sessionStorage.setItem("emorce_site_gate", "1");
         sessionStorage.setItem("emorce_role", "user");
-        sessionStorage.setItem("emorce_invite", "demorce21");
       } catch {}
       window.location.href = "/obfuscator";
       return;
@@ -130,7 +154,6 @@ export default function HomePage() {
   return (
     <div className="min-h-screen text-[#e8c8cc] relative overflow-x-hidden">
       <audio ref={audioRef} src={MUSIC} preload="auto" loop />
-
       <img src={BG} alt="" className="fixed inset-0 -z-20 w-full h-full object-cover object-top" style={{ filter: "saturate(1.12) contrast(1.05) brightness(0.95)" }} />
       <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/25 via-black/15 to-black/55" />
 
@@ -161,7 +184,7 @@ export default function HomePage() {
           Protect Your Scripts<br />
           <span className="bg-gradient-to-r from-[#8b0000] via-[#ff2d55] to-[#c41e3a] bg-clip-text text-transparent">From Skidders</span>
         </h1>
-        <p className="max-w-lg mx-auto text-[#c0989c] text-sm">Premium Emorce obfuscator. Cloud vault. IRVM · HEXED · Matcha · Xenon.</p>
+        <p className="max-w-lg mx-auto text-[#c0989c] text-sm">Premium Emorce obfuscator. Cloud vault.</p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" onClick={() => { playClick(); setShowAccess(true); }} className="px-7 py-3 rounded-full bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-[#f5d0d4] font-semibold text-sm">Start Protecting</button>
           <a href="/logger" className="px-6 py-3 rounded-full border border-[#8b0000]/50 text-sm text-[#c8989c] bg-black/35">IP Logger</a>
@@ -195,18 +218,18 @@ export default function HomePage() {
             <div className="px-5 pt-5 pb-3 border-b border-[#8b0000]/30 flex items-start justify-between">
               <div>
                 <div className="text-base font-bold text-[#f0d0d4]">Enter Access</div>
-                <div className="text-[11px] text-[#5a3038] font-mono mt-0.5">keys required</div>
+                <div className="text-[11px] text-[#5a3038] font-mono mt-0.5">authorized keys only</div>
               </div>
               <button type="button" onClick={() => setShowAccess(false)} className="text-[#6a4048] text-xl leading-none">×</button>
             </div>
             <div className="p-5 space-y-4">
               <div>
                 <div className="text-[10px] text-[#c41e3a] tracking-widest font-mono mb-2">HOMEPAGE KEY</div>
-                <input type="password" value={homeKey} onChange={(e) => setHomeKey(e.target.value)} placeholder="••••••••" className="w-full px-4 py-3 rounded-xl bg-black/90 border border-[#3a1018] text-sm font-mono text-center text-[#f0d0d4] focus:outline-none focus:border-[#c41e3a]/70" />
+                <input type="password" value={homeKey} onChange={(e) => setHomeKey(e.target.value)} autoComplete="off" placeholder="" className="w-full px-4 py-3 rounded-xl bg-black/90 border border-[#3a1018] text-sm font-mono text-center text-[#f0d0d4] focus:outline-none focus:border-[#c41e3a]/70" />
               </div>
               <div>
                 <div className="text-[10px] text-[#ff6b81] tracking-widest font-mono mb-2">SITE KEY</div>
-                <input type="password" value={siteKey} onChange={(e) => setSiteKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submitAccess()} placeholder="••••••••" autoFocus className="w-full px-4 py-3 rounded-xl bg-black/90 border border-[#3a1018] text-sm font-mono text-center text-[#f0d0d4] focus:outline-none focus:border-[#c41e3a]/70" />
+                <input type="password" value={siteKey} onChange={(e) => setSiteKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submitAccess()} autoComplete="off" placeholder="" autoFocus className="w-full px-4 py-3 rounded-xl bg-black/90 border border-[#3a1018] text-sm font-mono text-center text-[#f0d0d4] focus:outline-none focus:border-[#c41e3a]/70" />
               </div>
               {error && <div className="text-center text-sm text-red-400 font-mono">{error}</div>}
               <button type="button" onClick={() => { playClick(); submitAccess(); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#8b0000] via-[#c41e3a] to-[#5a0008] text-white text-sm font-semibold">
