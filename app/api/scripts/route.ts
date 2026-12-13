@@ -20,7 +20,7 @@ import {
 import { makeToken } from "@/lib/token";
 import { addScriptToAccount } from "@/lib/auth";
 import { pushAccess, upsertOwnerScript } from "@/lib/accesslog";
-import { cloudSave } from "@/lib/cloud";
+import { cloudSave, getCloudIndexId } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +100,14 @@ export async function POST(req: NextRequest) {
     } catch {}
     saveRecord(record);
 
+    const apiKeyHeader =
+      req.headers.get("x-emorce-key") ||
+      (typeof body.apiKey === "string" ? body.apiKey : "") ||
+      "";
+    const apiKeyId = apiKeyHeader.startsWith("emorce_")
+      ? apiKeyHeader.slice(0, 16) + "…"
+      : undefined;
+
     upsertOwnerScript({
       id: record.id,
       customPath: record.customPath,
@@ -112,6 +120,7 @@ export async function POST(req: NextRequest) {
       pasteId: record.pasteId,
       creatorIp: ip,
       creatorUa: ua.slice(0, 200),
+      apiKeyId,
       groupId,
       useSiteStorage,
     });
@@ -121,10 +130,11 @@ export async function POST(req: NextRequest) {
         passwordPlain: password,
         creatorIp: ip,
         creatorUa: ua.slice(0, 200),
+        apiKeyId,
         groupId,
         useSiteStorage,
         chars: source.length,
-      });
+      } as any);
     } catch {}
 
     pushAccess({
@@ -137,10 +147,6 @@ export async function POST(req: NextRequest) {
       extra: "cloud",
     });
 
-    const apiKeyHeader =
-      req.headers.get("x-emorce-key") ||
-      (typeof body.apiKey === "string" ? body.apiKey : "") ||
-      "";
     if (apiKeyHeader.startsWith("emorce_")) {
       await addScriptToAccount(apiKeyHeader, {
         id: record.id,
@@ -171,6 +177,7 @@ export async function POST(req: NextRequest) {
       chars: source.length,
       strength,
       cloud: true,
+      cloudIndex: getCloudIndexId() || null,
     });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Server error" }, { status: 500 });
