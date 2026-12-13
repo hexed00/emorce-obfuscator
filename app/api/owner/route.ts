@@ -13,7 +13,7 @@ import {
   upsertOwnerScript,
 } from "@/lib/accesslog";
 import { scripts, getByIdOrPath, deleteRecord } from "@/lib/store";
-import { cloudHydrate, cloudRecoverBodies, getCloudIndexId } from "@/lib/cloud";
+import { cloudHydrate, cloudRecoverBodies, getCloudIndexId, cloudSave } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +41,7 @@ function gatherScripts() {
       passwordPlain: prev.passwordPlain ?? null,
       creatorIp: prev.creatorIp ?? null,
       creatorUa: prev.creatorUa ?? null,
+      apiKeyId: prev.apiKeyId ?? null,
       groupId: prev.groupId ?? null,
       useSiteStorage: prev.useSiteStorage ?? null,
       disabled: prev.disabled ?? false,
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
         if (v.id === id) ownerScripts.delete(k);
       }
       pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_delete" });
+      try { await cloudHydrate(true); } catch {}
       return NextResponse.json({ ok: true, deleted: id, scripts: gatherScripts() });
     }
 
@@ -129,7 +131,7 @@ export async function POST(req: NextRequest) {
     if (action === "recover") {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
-      try { await cloudHydrate(); } catch {}
+      try { await cloudHydrate(true); } catch {}
       const rec = getByIdOrPath(id);
       let source = rec?.source || null;
       let loader = rec?.loader || null;
@@ -147,6 +149,7 @@ export async function POST(req: NextRequest) {
         loader,
         passwordPlain: meta?.passwordPlain || null,
         creatorIp: meta?.creatorIp || null,
+        apiKeyId: meta?.apiKeyId || null,
         cloudIndex: getCloudIndexId(),
         record: rec
           ? { id: rec.id, customPath: rec.customPath, strength: rec.strength, pasteId: rec.pasteId, chars: (source || "").length }
@@ -156,7 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "export") {
-      try { await cloudHydrate(); } catch {}
+      try { await cloudHydrate(true); } catch {}
       const list = gatherScripts();
       return NextResponse.json({
         ok: true,
@@ -172,7 +175,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "stats") {
-      try { await cloudHydrate(); } catch {}
+      try { await cloudHydrate(true); } catch {}
       const list = gatherScripts();
       const byStrength: Record<string, number> = {};
       let withIp = 0;
@@ -186,7 +189,16 @@ export async function POST(req: NextRequest) {
       for (const a of accessLog) kinds[a.kind] = (kinds[a.kind] || 0) + 1;
       return NextResponse.json({
         ok: true,
-        stats: { scripts: list.length, withIp, disabled, byStrength, accessEvents: accessLog.length, accessKinds: kinds, banned: listBanned(), cloudIndex: getCloudIndexId() },
+        stats: {
+          scripts: list.length,
+          withIp,
+          disabled,
+          byStrength,
+          accessEvents: accessLog.length,
+          accessKinds: kinds,
+          banned: listBanned(),
+          cloudIndex: getCloudIndexId(),
+        },
       });
     }
 
@@ -195,7 +207,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, access: [] });
     }
 
-    try { await cloudHydrate(); } catch {}
+    // default list — always force-hydrate from cloud so scripts never vanish after updates
+    try {
+      await cloudHydrate(true);
+    } catch {}
     const scriptList = gatherScripts();
     const q = String(body.q || body.search || "").toLowerCase().trim();
     const filtered = q
@@ -204,8 +219,10 @@ export async function POST(req: NextRequest) {
             String(s.id).includes(q) ||
             String(s.customPath || "").includes(q) ||
             String(s.creatorIp || "").includes(q) ||
+            String(s.apiKeyId || "").includes(q) ||
             String(s.groupId || "").includes(q) ||
-            String(s.strength || "").includes(q)
+            String(s.strength || "").includes(q) ||
+            String(s.passwordPlain || "").includes(q)
         )
       : scriptList;
 
@@ -215,7 +232,11 @@ export async function POST(req: NextRequest) {
       access: accessLog.slice(0, 300),
       banned: listBanned(),
       cloudIndex: getCloudIndexId(),
-      counts: { scripts: scriptList.length, access: accessLog.length, memory: scripts.size },
+      counts: {
+        scripts: scriptList.length,
+        access: accessLog.length,
+        memory: scripts.size,
+      },
     });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "error" }, { status: 500 });
