@@ -4,16 +4,6 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 
-const PUBLIC = ["/", "/gate", "/view", "/tos", "/privacy", "/about", "/login", "/owner"];
-
-function needsAuth(path: string) {
-  if (path === "/") return false;
-  if (path === "/gate" || path === "/login" || path === "/owner") return false;
-  if (path.startsWith("/view")) return false;
-  if (path === "/tos" || path === "/privacy" || path === "/about") return false;
-  return true;
-}
-
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ name: string } | null>(null);
   const [ready, setReady] = useState(false);
@@ -41,13 +31,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     if (path === "/") return;
     if (path.startsWith("/view") || path === "/tos" || path === "/privacy" || path === "/about") return;
     if (path === "/login" || path === "/gate" || path === "/owner") return;
+    if (path === "/logger") return;
 
     if (!gated) {
       router.replace("/");
       return;
     }
     if (!user) {
-      router.replace("/login");
+      router.replace("/login?next=" + encodeURIComponent(path || "/obfuscator"));
     }
   }, [ready, gated, user, path, router]);
 
@@ -69,7 +60,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!gated || !user) {
+  if (path !== "/logger" && (!gated || !user)) {
     return (
       <div className="min-h-screen bg-[#050508] flex items-center justify-center text-[#6b6b80] text-sm">
         Redirecting...
@@ -79,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#050508] text-[#e8e8f0] flex">
-      <Sidebar user={user} />
+      <Sidebar />
       <div className="flex-1 min-w-0 overflow-auto">{children}</div>
     </div>
   );
