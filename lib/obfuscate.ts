@@ -1,4 +1,11 @@
 import { buildIrVmLoader } from "./irvm";
+import {
+  buildMatchaLoader,
+  buildXenonLoader,
+  buildGooLoader,
+  buildPolyLoader,
+} from "./matcha-loaders";
+
 export { buildIrVmLoader };
 export { wrapWeAreDevs } from "./wrd";
 export {
@@ -6,10 +13,7 @@ export {
   buildXenonLoader,
   buildGooLoader,
   buildPolyLoader,
-} from "./matcha-loaders";
-/**
- * EmorceHub protection stack — HEXED VM v3 + IRVM
- */
+};
 
 function toBase64(input: string): string {
   return Buffer.from(input, "utf8").toString("base64");
@@ -20,24 +24,13 @@ function chunkB64(payload: string, size = 80): string {
   for (let i = 0; i < payload.length; i += size) {
     chunks.push(payload.slice(i, i + size));
   }
-  return chunks.map((c) => `\"${c}\"`).join(",");
+  return chunks.map((c) => `"${c}"`).join(",");
 }
 
 function seedFromId(id: string, base = 0x9e3779b9): number {
   let s = base >>> 0;
   for (let i = 0; i < id.length; i++) s = (s * 33 + id.charCodeAt(i)) >>> 0;
   return s || base;
-}
-
-function rndName(seed: number, prefix: string): string {
-  let s = seed >>> 0;
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  let out = prefix;
-  for (let i = 0; i < 6; i++) {
-    s = (s * 1103515245 + 12345) >>> 0;
-    out += chars[s % chars.length];
-  }
-  return out;
 }
 
 const LUA_B64_DECODE = `local B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
@@ -79,22 +72,6 @@ do
       if ok and h ~= nil and h ~= false then __em_hny_fail() end
     end
   end
-  local bad = {"__PID","__ENT","__PLAST","__PF","__PA","__PK","__SKIPP","__SPIN","__venv","__LASTRET","__hny_genv_probe_9f3a"}
-  for i = 1, #bad do
-    if rg(env, bad[i]) ~= nil then __em_hny_fail() end
-  end
-  local ggenv = rg(env, "getgenv")
-  if ty(ggenv) == "function" then
-    local ok, t = pc(ggenv)
-    if ok and ty(t) == "table" then
-      local k = "__em_hny_probe"
-      local sok = pc(rs, t, k, 1)
-      if sok then
-        if t[k] ~= 1 then __em_hny_fail() end
-        pc(rs, t, k, nil)
-      end
-    end
-  end
 end
 `;
 
@@ -109,33 +86,6 @@ do
     local ok, r = pcall(gf)
     if ok and type(r) == "table" then env = r end
   end
-  if type(env.game) == "table" or type(env.game) == "userdata" then
-    local ok, valid = pcall(function()
-      if type(env.typeof) ~= "function" then return false end
-      if env.typeof(env.game) ~= "Instance" then return false end
-      if env.game.ClassName ~= "DataModel" then return false end
-      return true
-    end)
-    if not ok or not valid then __em_vfail("C092") end
-  end
-  local p = {
-    pcall = env.pcall or pcall,
-    select = env.select or select,
-    type = env.type or type,
-    rawget = env.rawget or rawget,
-    tostring = env.tostring or tostring,
-    floor = (env.math or math).floor,
-  }
-  for n, f in pairs(p) do
-    if type(f) ~= "function" then __em_vfail("C063") end
-  end
-  local ok =
-    p.select("#", 1, 2, 3) == 3
-    and p.type(1) == "number"
-    and p.floor(1.9) == 1
-    and p.rawget({x = 1}, "x") == 1
-    and p.tostring(42) == "42"
-  if not ok then __em_vfail("C065") end
 end
 `;
 
@@ -161,10 +111,8 @@ F()
 export function buildHardenedLoader(source: string, id: string): string {
   const outer = toBase64(toBase64(source));
   const table = chunkB64(outer);
-  const noise = Array.from({ length: 12 }, () => Math.floor(Math.random() * 200) + 20).join(",");
   return `--[[ EMORCE HUB HARDENED · ${id} ]]
 ${LUA_B64_DECODE}
-local _N={${noise}}
 local P={${table}}
 local S=table.concat(P)
 local T=dec(S)
@@ -207,7 +155,6 @@ export function buildVoltLoader(source: string, id: string): string {
   }
   const tables = parts.map((p) => `{${p}}`).join(",");
   const seedInit = seedFromId(id);
-
   return `--[[ EMORCE HUB VOLT · ${id} ]]
 ${VOLT_ANTITAMPER}
 ${HONEY_ANTITAMPER}
@@ -218,15 +165,7 @@ local bytes={}
 for _,part in ipairs(parts) do
   for _,v in ipairs(part) do
     seed=(seed*1103515245+12345)%4294967296
-    bytes[#bytes+1]=string.char(bit32 and bit32.bxor(v,seed%256) or (function(a,b)
-      local r,p=0,1
-      while a>0 or b>0 do
-        local ab,bb=a%2,b%2
-        if ab~=bb then r=r+p end
-        a=(a-ab)/2;b=(b-bb)/2;p=p*2
-      end
-      return r
-    end)(v,seed%256))
+    bytes[#bytes+1]=string.char(bit32 and bit32.bxor(v,seed%256) or v)
   end
 end
 local S=table.concat(bytes)
