@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+const ICON =
+  "https://i.pinimg.com/736x/b6/5c/9f/b65c9ffe02a7ffad3e5b3685a3daa08e.jpg";
+
 export default function OwnerPage() {
   const [key, setKey] = useState("");
   const [open, setOpen] = useState(false);
@@ -193,17 +196,11 @@ export default function OwnerPage() {
       <div className="max-w-6xl mx-auto px-4 py-10 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <img
-              src="/icon.jpg"
-              alt=""
-              className="w-10 h-10 rounded-full object-cover border border-[#c41e3a]/60"
-            />
+            <img src={ICON} alt="" className="w-10 h-10 rounded-full object-cover border border-[#c41e3a]/60" />
             <div>
               <div className="text-[10px] tracking-[0.35em] text-[#c41e3a] font-mono">EMORCE · OWNER</div>
               <h1 className="text-2xl font-bold text-[#f0d0d4] mt-0.5">vault control</h1>
-              <p className="text-[11px] text-[#5a3038] font-mono mt-1">
-                cloud vault · never wiped · recover · ban · export
-              </p>
+              <p className="text-[11px] text-[#5a3038] font-mono mt-1">cloud vault · never wiped · recover · ban · export</p>
             </div>
           </div>
           <a href="/" className="text-[11px] px-3 py-1.5 rounded border border-[#2a1518] text-[#6a4048] font-mono">
@@ -214,7 +211,11 @@ export default function OwnerPage() {
         {!open ? (
           <div className="max-w-sm mx-auto space-y-4 py-16">
             <div className="flex justify-center">
-              <img src="/icon.jpg" alt="" className="w-16 h-16 rounded-full object-cover border-2 border-[#c41e3a]/70 shadow-[0_0_40px_rgba(196,30,58,0.45)]" />
+              <img
+                src={ICON}
+                alt=""
+                className="w-16 h-16 rounded-full object-cover border-2 border-[#c41e3a]/70 shadow-[0_0_40px_rgba(196,30,58,0.45)]"
+              />
             </div>
             <div className="text-center text-[11px] text-[#5a3038] font-mono tracking-widest">OWNER KEY</div>
             <input
@@ -240,11 +241,14 @@ export default function OwnerPage() {
         ) : (
           <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1a0c10] pb-4">
-              <div>
-                <div className="text-[#c41e3a] font-bold text-lg">owner vault</div>
-                <div className="text-[11px] text-[#5a3038] font-mono mt-1">
-                  {counts ? `${counts.scripts} scripts · ${counts.access} events` : `${scripts.length} scripts`}
-                  {cloudIndex ? ` · cloud ${cloudIndex}` : ""}
+              <div className="flex items-center gap-3">
+                <img src={ICON} alt="" className="w-9 h-9 rounded-full object-cover border border-[#c41e3a]/50" />
+                <div>
+                  <div className="text-[#c41e3a] font-bold text-lg">owner vault</div>
+                  <div className="text-[11px] text-[#5a3038] font-mono mt-1">
+                    {counts ? `${counts.scripts} scripts · ${counts.access} events` : `${scripts.length} scripts`}
+                    {cloudIndex ? ` · cloud ${cloudIndex}` : ""}
+                  </div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -312,14 +316,9 @@ export default function OwnerPage() {
                     </div>
                     <div className="text-[11px] text-[#7a5058] font-mono grid sm:grid-cols-2 gap-1">
                       <span>
-                        password:{" "}
-                        <span className="text-[#c4a0a8]">{s.passwordPlain || "—"}</span>
+                        password: <span className="text-[#c4a0a8]">{s.passwordPlain || "—"}</span>
                         {s.passwordPlain ? (
-                          <button
-                            type="button"
-                            className="ml-2 text-[10px] text-[#c41e3a]"
-                            onClick={() => navigator.clipboard.writeText(s.passwordPlain)}
-                          >
+                          <button type="button" className="ml-2 text-[10px] text-[#c41e3a]" onClick={() => navigator.clipboard.writeText(s.passwordPlain)}>
                             copy
                           </button>
                         ) : null}
@@ -338,27 +337,13 @@ export default function OwnerPage() {
                       <span>created: {s.createdAt ? new Date(s.createdAt).toISOString() : "—"}</span>
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={busy === "r-" + s.id}
-                        onClick={() => doRecover(s.id)}
-                        className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono"
-                      >
+                      <button type="button" disabled={busy === "r-" + s.id} onClick={() => doRecover(s.id)} className="text-[10px] px-3 py-1.5 rounded border border-[#1a3030] text-[#6a9090] font-mono">
                         {busy === "r-" + s.id ? "…" : "recover"}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => doToggle(s.id, !s.disabled)}
-                        className="text-[10px] px-3 py-1.5 rounded border border-[#3a2a10] text-[#a08040] font-mono"
-                      >
+                      <button type="button" onClick={() => doToggle(s.id, !s.disabled)} className="text-[10px] px-3 py-1.5 rounded border border-[#3a2a10] text-[#a08040] font-mono">
                         {s.disabled ? "enable" : "disable"}
                       </button>
-                      <button
-                        type="button"
-                        disabled={busy === s.id}
-                        onClick={() => doDelete(s.id)}
-                        className="text-[10px] px-3 py-1.5 rounded border border-[#3a1010] text-[#8a4040] font-mono"
-                      >
+                      <button type="button" disabled={busy === s.id} onClick={() => doDelete(s.id)} className="text-[10px] px-3 py-1.5 rounded border border-[#3a1010] text-[#8a4040] font-mono">
                         {busy === s.id ? "…" : "delete"}
                       </button>
                     </div>
