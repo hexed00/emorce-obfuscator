@@ -28,7 +28,11 @@ function clientIp(req: NextRequest) {
 function gatherScripts() {
   const byId = new Map<string, any>();
   for (const s of listOwnerScripts()) {
-    byId.set(s.id, { ...s });
+    byId.set(s.id, {
+      ...s,
+      hasSource: !!(s as any).hasSource || !!(s.pasteId),
+      hasLoader: !!(s as any).hasLoader || !!(s.pasteId),
+    });
   }
   for (const r of Array.from(scripts.values())) {
     const prev = byId.get(r.id) || {};
@@ -50,8 +54,9 @@ function gatherScripts() {
       createdAt: r.createdAt || prev.createdAt || 0,
       updatedAt: r.updatedAt || prev.updatedAt || 0,
       pasteId: r.pasteId ?? prev.pasteId ?? null,
-      hasSource: !!(r.source && r.source.length),
-      hasLoader: !!(r.loader && r.loader.length),
+      hasSource: !!(r.source && r.source.length) || !!(prev.pasteId || r.pasteId || prev.hasSource),
+      hasLoader: !!(r.loader && r.loader.length) || !!(prev.pasteId || r.pasteId || prev.hasLoader),
+      sourcePasteHint: prev.sourcePasteId || (r as any).__sourcePasteId || null,
     });
   }
   return Array.from(byId.values()).sort(
@@ -75,98 +80,82 @@ export async function POST(req: NextRequest) {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
       const rec = getByIdOrPath(id);
-      if (rec) deleteRecord(rec);
+      if (rec) deleteRecord(rec.id);
       ownerScripts.delete(id);
-      for (const [k, v] of Array.from(ownerScripts.entries())) {
-        if (v.id === id) ownerScripts.delete(k);
-      }
-      pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_delete" });
-      try { await cloudHydrate(true); } catch {}
-      return NextResponse.json({ ok: true, deleted: id, scripts: gatherScripts() });
+      pushAccess({ kind: "owner_delete", key: id, ip, ua, scriptId: id });
+      return NextResponse.json({ ok: true, deleted: id });
     }
 
     if (action === "disable" || action === "enable") {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
-      const meta = listOwnerScripts().find((s) => s.id === id || s.customPath === id);
-      if (!meta) return NextResponse.json({ error: "not found" }, { status: 404 });
+      const list = listOwnerScripts();
+      const found = list.find((s) => s.id === id || s.customPath === id);
+      if (!found) return NextResponse.json({ error: "not found" }, { status: 404 });
+      const disabled = action === "disable";
       upsertOwnerScript({
-        ...meta,
-        disabled: action === "disable",
-        disabledAt: action === "disable" ? Date.now() : undefined,
+        ...found,
+        disabled,
+        disabledAt: disabled ? Date.now() : null,
       });
-      pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_" + action });
-      return NextResponse.json({ ok: true, scripts: gatherScripts() });
-    }
-
-    if (action === "ban_ip") {
-      const target = String(body.ip || "").trim();
-      if (!target) return NextResponse.json({ error: "missing ip" }, { status: 400 });
-      banIp(target);
-      pushAccess({ kind: "api_hit", key: target, ip, ua, extra: "ban_ip" });
-      return NextResponse.json({ ok: true, banned: listBanned() });
-    }
-
-    if (action === "unban_ip") {
-      unbanIp(String(body.ip || "").trim());
-      return NextResponse.json({ ok: true, banned: listBanned() });
-    }
-
-    if (action === "ban_key") {
-      const target = String(body.targetKey || body.scriptKey || "").trim();
-      if (!target) return NextResponse.json({ error: "missing key" }, { status: 400 });
-      banKey(target);
-      return NextResponse.json({ ok: true, banned: listBanned() });
-    }
-
-    if (action === "unban_key") {
-      unbanKey(String(body.targetKey || body.scriptKey || "").trim());
-      return NextResponse.json({ ok: true, banned: listBanned() });
-    }
-
-    if (action === "banned") {
-      return NextResponse.json({ ok: true, banned: listBanned() });
+      return NextResponse.json({ ok: true, id: found.id, disabled });
     }
 
     if (action === "recover") {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
-      try { await cloudHydrate(true); } catch {}
-      const rec = getByIdOrPath(id);
-      let source = rec?.source || null;
-      let loader = rec?.loader || null;
       try {
-        const bodies = await cloudRecoverBodies(id);
-        if (bodies.source) source = bodies.source;
-        if (bodies.loader) loader = bodies.loader;
+        await cloudHydrate(true);
       } catch {}
-      const meta = listOwnerScripts().find((s) => s.id === id || s.customPath === id) || null;
-      pushAccess({ kind: "api_hit", key: id, ip, ua, extra: "owner_recover" });
+      const bodies = await cloudRecoverBodies(id);
+      const meta = listOwnerScripts().find((s) => s.id === id || s.customPath === id);
+      const rec = getByIdOrPath(id);
+      pushAccess({ kind: "api_hit", key: id, ip, ua, scriptId: id, extra: "owner_recover" });
       return NextResponse.json({
         ok: true,
         id,
-        source,
-        loader,
-        passwordPlain: meta?.passwordPlain || null,
-        creatorIp: meta?.creatorIp || null,
-        apiKeyId: meta?.apiKeyId || null,
+        source: bodies.source,
+        loader: bodies.loader,
+        passwordPlain: meta?.passwordPlain ?? null,
+        creatorIp: meta?.creatorIp ?? null,
+        apiKeyId: (meta as any)?.apiKeyId ?? null,
         cloudIndex: getCloudIndexId(),
         record: rec
-          ? { id: rec.id, customPath: rec.customPath, strength: rec.strength, pasteId: rec.pasteId, chars: (source || "").length }
+          ? { id: rec.id, strength: rec.strength, pasteId: rec.pasteId, chars: (rec.source || "").length }
           : null,
-        meta,
+        meta: meta || null,
       });
     }
 
+    if (action === "ban_ip") {
+      const target = String(body.target || body.ip || "").trim();
+      if (!target) return NextResponse.json({ error: "missing target" }, { status: 400 });
+      banIp(target);
+      return NextResponse.json({ ok: true, banned: listBanned() });
+    }
+    if (action === "unban_ip") {
+      unbanIp(String(body.target || body.ip || "").trim());
+      return NextResponse.json({ ok: true, banned: listBanned() });
+    }
+    if (action === "ban_key") {
+      banKey(String(body.target || body.scriptKey || "").trim());
+      return NextResponse.json({ ok: true, banned: listBanned() });
+    }
+    if (action === "unban_key") {
+      unbanKey(String(body.target || body.scriptKey || "").trim());
+      return NextResponse.json({ ok: true, banned: listBanned() });
+    }
+
     if (action === "export") {
-      try { await cloudHydrate(true); } catch {}
-      const list = gatherScripts();
+      try {
+        await cloudHydrate(true);
+      } catch {}
       return NextResponse.json({
         ok: true,
         export: {
           exportedAt: Date.now(),
-          count: list.length,
-          scripts: list,
+          count: gatherScripts().length,
+          scripts: gatherScripts(),
           access: accessLog.slice(0, 500),
           banned: listBanned(),
           cloudIndex: getCloudIndexId(),
@@ -175,7 +164,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "stats") {
-      try { await cloudHydrate(true); } catch {}
+      try {
+        await cloudHydrate(true);
+      } catch {}
       const list = gatherScripts();
       const byStrength: Record<string, number> = {};
       let withIp = 0;
@@ -207,7 +198,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, access: [] });
     }
 
-    // default list — always force-hydrate from cloud so scripts never vanish after updates
     try {
       await cloudHydrate(true);
     } catch {}
