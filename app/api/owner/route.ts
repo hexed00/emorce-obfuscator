@@ -13,7 +13,7 @@ import {
   upsertOwnerScript,
 } from "@/lib/accesslog";
 import { scripts, getByIdOrPath, deleteRecord } from "@/lib/store";
-import { cloudHydrate, cloudRecoverBodies, getCloudIndexId, cloudSave } from "@/lib/cloud";
+import { cloudHydrate, cloudRecoverBodies, getCloudIndexId } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       const id = String(body.id || body.scriptId || "").trim();
       if (!id) return NextResponse.json({ error: "missing id" }, { status: 400 });
       const rec = getByIdOrPath(id);
-      if (rec) deleteRecord(rec.id);
+      if (rec) deleteRecord(rec);
       ownerScripts.delete(id);
       pushAccess({ kind: "owner_delete", key: id, ip, ua, scriptId: id });
       return NextResponse.json({ ok: true, deleted: id });
