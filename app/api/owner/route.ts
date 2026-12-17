@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       const rec = getByIdOrPath(id);
       if (rec) deleteRecord(rec);
       ownerScripts.delete(id);
-      pushAccess({ kind: "owner_delete", key: id, ip, ua, scriptId: id });
+      pushAccess({ kind: "api_hit", key: id, ip, ua, scriptId: id, extra: "owner_delete" });
       return NextResponse.json({ ok: true, deleted: id });
     }
 
