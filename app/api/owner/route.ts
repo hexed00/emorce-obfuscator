@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
       upsertOwnerScript({
         ...found,
         disabled,
-        disabledAt: disabled ? Date.now() : null,
+        disabledAt: disabled ? Date.now() : undefined,
       });
       return NextResponse.json({ ok: true, id: found.id, disabled });
     }
